@@ -28,6 +28,30 @@ class ClockScheduleOracle(OracleOptim[Arr]):
     ``x = (TCP, beta)``; the timing constraint graph is given as an
     adjacency mapping whose edges carry ``{"type": "s"|"h", "delay": d}``.
     A negative cycle, if any, supplies the separating cutting plane.
+
+    Examples:
+        >>> import numpy as np
+        >>> gra = {"a": {"b": {"delay": 1, "type": "s"}},
+        ...        "b": {"a": {"delay": 1, "type": "h"}}}
+        >>> oracle = ClockScheduleOracle(gra, {"a": 0.0, "b": 0.0})
+        >>> cut, value = oracle.assess_optim(np.array([2.0, 0.5]), float("inf"))
+        >>> cut[0].tolist(), cut[1], float(value)
+        ([1.0, -1.0], 0.0, 4.0)
+        >>> oracle.assess_optim(np.array([-1.0, 1.0]), float("inf"))[0][0].tolist()
+        [-1.0, 0.0]
+        >>> oracle.assess_optim(np.array([1.0, 0.0]), float("inf"))[0][0].tolist()
+        [0.0, -1.0]
+        >>> float(oracle.assess_optim(np.array([10.0, 1.0]), 0.0)[0][1])
+        10.0
+
+        A negative timing cycle yields a separating plane:
+
+        >>> gra2 = {"a": {"b": {"delay": 1, "type": "s"}},
+        ...         "b": {"a": {"delay": 1, "type": "s"}}}
+        >>> oracle2 = ClockScheduleOracle(gra2, {"a": 0.0, "b": 0.0})
+        >>> cut, value = oracle2.assess_optim(np.array([0.5, 0.1]), float("inf"))
+        >>> cut[0].tolist(), float(cut[1]), value
+        ([-2.0, 2.0], 1.2, None)
     """
 
     def __init__(self, gra: Any, dist: Dict[Any, float]) -> None:

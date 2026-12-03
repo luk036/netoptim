@@ -66,6 +66,11 @@ class OptScalingOracle(OracleOptim[Arr]):
 
             Returns:
                 The minimum of the two ratio differences.
+
+            Examples:
+                >>> ratio = OptScalingOracle.Ratio(lambda edge: (1.0, 3.0))
+                >>> ratio.eval("e", np.array([2.0, 0.0]))
+                -1.0
             """
             aij, aji = self._get_cost(edge)
             return _min_ratio_diff(float(x[0]), float(x[1]), aij, aji)
@@ -106,6 +111,13 @@ class OptScalingOracle(OracleOptim[Arr]):
 
             Returns:
                 A 2-element NumPy array representing the subgradient.
+
+            Examples:
+                >>> ratio = OptScalingOracle.Ratio(lambda edge: (1.0, 3.0))
+                >>> ratio.grad("e", np.array([2.0, 0.0]))
+                array([1., 0.])
+                >>> ratio.grad("e", np.array([5.0, 0.0]))
+                array([ 0., -1.])
             """
             aij, aji = self._get_cost(edge)
             if x[0] - aji < aij - x[1]:
@@ -113,7 +125,11 @@ class OptScalingOracle(OracleOptim[Arr]):
             return GRAD_PSI.copy()
 
         def update(self, t: float) -> None:
-            """No-op hook: matrix scaling has no best-so-far parameter."""
+            """No-op hook: matrix scaling has no best-so-far parameter.
+
+            Examples:
+                >>> OptScalingOracle.Ratio(lambda edge: (1.0, 1.0)).update(1.5)
+            """
             pass
 
     def __init__(
@@ -182,6 +198,14 @@ class OptScalingOracle(OracleOptim[Arr]):
             >>> cut, t1 = oracle.assess_optim(x, t)
             >>> cut[0]
             array([ 1., -1.])
+
+            An infeasible iterate is cut off by the negative-cycle certificate:
+
+            >>> gra2 = MapAdapter([{1: (1.0, 1.0)}, {0: (1.0, 1.0)}])
+            >>> oracle2 = OptScalingOracle(gra2, [0.0, 0.0], get_cost)
+            >>> cut, value = oracle2.assess_optim(np.array([-5.0, -5.0]), 0.0)
+            >>> float(cut[0][0]), float(cut[1]), value
+            (-2.0, 12.0, None)
 
         See also:
             cutting_plane_optim

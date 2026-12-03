@@ -46,7 +46,12 @@ __all__ = [
 
 
 def _default_options() -> Options:
-    """Return solver options tuned to :data:`DEFAULT_TOLERANCE`."""
+    """Return solver options tuned to :data:`DEFAULT_TOLERANCE`.
+
+    Examples:
+        >>> _default_options().tolerance
+        1e-10
+    """
     options = Options()
     options.tolerance = DEFAULT_TOLERANCE
     return options
@@ -71,6 +76,18 @@ def solve_network_feas(
     Returns:
         ``(x_best, num_iters)`` as returned by
         :func:`ellalgo.cutting_plane.cutting_plane_feas`.
+
+    Examples:
+        >>> from unittest.mock import Mock
+        >>> import numpy as np
+        >>> gra = {0: {1: (0, 1)}, 1: {0: (1, 0)}}
+        >>> edge_oracle = Mock()
+        >>> edge_oracle.eval.side_effect = lambda e, x: 1.0
+        >>> edge_oracle.grad.side_effect = lambda e, x: 0.0
+        >>> net = NetworkOracle(gra, {0: 0.0, 1: 0.0}, edge_oracle)
+        >>> x_best, niter = solve_network_feas(net, Ell(10.0, np.array([0.0, 0.0])))
+        >>> x_best is not None, niter
+        (True, 0)
     """
     return cutting_plane_feas(oracle, space, options or _default_options())
 
@@ -97,5 +114,16 @@ def solve_opt_scaling(
     Returns:
         ``(x_best, value, num_iters)`` as returned by
         :func:`ellalgo.cutting_plane.cutting_plane_optim`.
+
+    Examples:
+        >>> import numpy as np
+        >>> from mywheel.map_adapter import MapAdapter
+        >>> gra = MapAdapter([{1: (1.0, 1.0)}, {0: (1.0, 1.0)}])
+        >>> omega = OptScalingOracle(gra, [0.0, 0.0], lambda e: (1.0, 1.0))
+        >>> x_best, value, niter = solve_opt_scaling(
+        ...     omega, Ell(10.0, np.array([0.0, 0.0]))
+        ... )
+        >>> x_best is not None
+        True
     """
     return cutting_plane_optim(oracle, space, gamma, options or _default_options())

@@ -91,6 +91,13 @@ class NetworkOracle(OracleFeas[Any]):
 
         Args:
             t: The best-so-far optimal value to update the oracle with.
+
+        Examples:
+            >>> from unittest.mock import Mock
+            >>> oracle = Mock()
+            >>> net = NetworkOracle({0: {1: (0, 1)}}, {0: 0.0, 1: 0.0}, oracle)
+            >>> net.update(3.5)
+            >>> oracle.update.assert_called_once_with(3.5)
         """
         self._oracle.update(t)
 
